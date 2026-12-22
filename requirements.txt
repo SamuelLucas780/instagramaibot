@@ -1,1 +1,4 @@
-flask\nrequests\ngunicorn\nopenai\n
+flask
+requests
+gunicorn
+pyotp
