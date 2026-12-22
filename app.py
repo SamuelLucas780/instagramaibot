@@ -1,96 +1,101 @@
-import os, json, requests
-from flask import Flask, request, jsonify
+
+import os
+import secrets
+import hashlib
+import time
+
+from flask import Flask, request, jsonify, session
+from flask_cors import CORS
+import requests
 
 app = Flask(__name__)
-VERIFY_TOKEN = os.getenv("VERIFY_TOKEN", "change-this-token")
-ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "")
-IG_USER_ID = os.getenv("INSTAGRAM_USER_ID", "")
-GRAPH_VERSION = os.getenv("GRAPH_API_VERSION", "v23.0")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-AUTO_REPLY_DM = os.getenv("AUTO_REPLY_DM", "true").lower() == "true"
-AUTO_REPLY_COMMENTS = os.getenv("AUTO_REPLY_COMMENTS", "false").lower() == "true"
 
-def graph_post(endpoint, payload):
-    if not ACCESS_TOKEN:
-        raise RuntimeError("Missing INSTAGRAM_ACCESS_TOKEN")
-    payload["access_token"] = ACCESS_TOKEN
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret")
+
+CORS(app, supports_credentials=True)
+
+EMAIL = os.environ.get("ADMIN_EMAIL")
+PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY")
+EMAIL_FROM = os.environ.get("EMAIL_FROM")
+
+otp_store = {}
+
+def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+@app.route("/login", methods=["POST"])
+def login():
+    data = request.json or {}
+
+    email = data.get("email", "")
+    password = data.get("password", "")
+
+    if email != EMAIL or hash_password(password) != PASSWORD_HASH:
+        return jsonify({"error": "Login inválido"}), 401
+
+    code = str(secrets.randbelow(900000) + 100000)
+
+    otp_store[email] = {
+        "code": code,
+        "expires": time.time() + 300
+    }
+
     response = requests.post(
-        f"https://graph.facebook.com/{GRAPH_VERSION}/{endpoint}",
-        data=payload, timeout=20
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "from": EMAIL_FROM,
+            "to": [email],
+            "subject": "Código de acesso - Instagram AI Bot",
+            "text": f"Seu código de acesso é: {code}\nEle expira em 5 minutos."
+        },
+        timeout=15
     )
-    print("Meta API:", response.status_code, response.text[:400])
-    response.raise_for_status()
-    return response.json()
 
-def ai_reply(message):
-    if OPENAI_API_KEY:
-        try:
-            from openai import OpenAI
-            client = OpenAI(api_key=OPENAI_API_KEY)
-            result = client.responses.create(
-                model=os.getenv("OPENAI_MODEL", "gpt-5"),
-                instructions=os.getenv("BOT_INSTRUCTIONS",
-                    "Responda em português, com simpatia e brevidade. Não invente informações."),
-                input=message
-            )
-            return result.output_text
-        except Exception as exc:
-            print("AI error:", exc)
-    msg = message.lower()
-    if any(x in msg for x in ["oi", "olá", "ola", "bom dia", "boa tarde", "boa noite"]):
-        return "Olá! 😊 Obrigado por chamar. Como posso ajudar?"
-    if any(x in msg for x in ["preço", "preco", "valor", "quanto custa"]):
-        return "Obrigado pelo interesse! Vou encaminhar sua pergunta para confirmarem o valor."
-    return "Obrigado pela mensagem! 😊 Recebi seu contato."
+    if response.status_code not in (200, 201):
+        return jsonify({"error": "Falha ao enviar código"}), 500
 
-def send_dm(sender_id, text):
-    graph_post(f"{IG_USER_ID}/messages", {
-        "recipient": json.dumps({"id": sender_id}),
-        "message": json.dumps({"text": text}, ensure_ascii=False)
-    })
+    return jsonify({"message": "Código enviado para seu e-mail"})
 
-def reply_comment(comment_id, text):
-    graph_post(f"{comment_id}/replies", {"message": text})
-
-@app.get("/")
-def home():
-    return jsonify({"status": "Bot server online", "dm_auto_reply": AUTO_REPLY_DM,
-                    "comment_auto_reply": AUTO_REPLY_COMMENTS})
-
-@app.get("/health")
-def health():
-    return "ok", 200
-
-@app.get("/webhook")
+@app.route("/verify", methods=["POST"])
 def verify():
-    if request.args.get("hub.mode") == "subscribe" and request.args.get("hub.verify_token") == VERIFY_TOKEN:
-        return request.args.get("hub.challenge", ""), 200
-    return "Verification failed", 403
+    data = request.json or {}
 
-@app.post("/webhook")
-def webhook():
-    data = request.get_json(silent=True) or {}
-    print("Webhook event:", data)
-    for entry in data.get("entry", []):
-        for event in entry.get("messaging", []):
-            sender = event.get("sender", {}).get("id")
-            message = event.get("message", {})
-            text = message.get("text")
-            if sender and text and not message.get("is_echo") and AUTO_REPLY_DM:
-                try:
-                    send_dm(sender, ai_reply(text))
-                except Exception as exc:
-                    print("DM send failed:", exc)
-        for change in entry.get("changes", []):
-            value = change.get("value", {})
-            comment_id = value.get("id") or value.get("comment_id")
-            text = value.get("text")
-            if comment_id and text and AUTO_REPLY_COMMENTS:
-                try:
-                    reply_comment(comment_id, ai_reply(text))
-                except Exception as exc:
-                    print("Comment reply failed:", exc)
-    return "EVENT_RECEIVED", 200
+    email = data.get("email", "")
+    code = data.get("code", "")
+
+    saved = otp_store.get(email)
+
+    if not saved:
+        return jsonify({"error": "Solicite um novo código"}), 401
+
+    if time.time() > saved["expires"]:
+        otp_store.pop(email, None)
+        return jsonify({"error": "Código expirado"}), 401
+
+    if not secrets.compare_digest(saved["code"], code):
+        return jsonify({"error": "Código incorreto"}), 401
+
+    otp_store.pop(email, None)
+    session["authenticated"] = True
+
+    return jsonify({"message": "Login autorizado"})
+
+@app.route("/admin")
+def admin():
+    if not session.get("authenticated"):
+        return jsonify({"error": "Não autorizado"}), 401
+
+    return jsonify({"message": "Painel autenticado"})
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return jsonify({"message": "Sessão encerrada"})
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
+    app.run()
