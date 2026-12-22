@@ -1,0 +1,477 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram AI Bot | Dashboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #0b1020;
+    color: #f1f5f9;
+}
+
+.sidebar {
+    width: 240px;
+    height: 100vh;
+    position: fixed;
+    background: #10172a;
+    padding: 25px;
+    border-right: 1px solid #263249;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #a78bfa;
+    margin-bottom: 35px;
+}
+
+.menu button {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #aab4c8;
+    text-align: left;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.menu button:hover,
+.menu button.active {
+    background: #263249;
+    color: white;
+}
+
+main {
+    margin-left: 240px;
+    padding: 30px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: 28px;
+}
+
+.status {
+    background: #123b2d;
+    color: #4ade80;
+    padding: 10px 15px;
+    border-radius: 30px;
+    font-size: 13px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.card, .box {
+    background: #151e32;
+    border: 1px solid #263249;
+    border-radius: 15px;
+    padding: 22px;
+}
+
+.card p {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.card h2 {
+    font-size: 30px;
+    margin: 15px 0;
+}
+
+.card span {
+    color: #4ade80;
+    font-size: 12px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.box h2 {
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.box p {
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.switch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #263249;
+}
+
+.switch {
+    width: 45px;
+    height: 24px;
+    background: #374151;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    top: 3px;
+    left: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: .2s;
+}
+
+.switch.on {
+    background: #8b5cf6;
+}
+
+.switch.on::after {
+    left: 24px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0 20px;
+    background: #0b1020;
+    color: white;
+    border: 1px solid #263249;
+    border-radius: 10px;
+}
+
+.btn {
+    background: #7c3aed;
+    color: white;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.notice {
+    margin-top: 20px;
+    padding: 15px;
+    background: #382b1d;
+    color: #fcd9a5;
+    border-radius: 10px;
+    line-height: 1.5;
+}
+
+.activity {
+    padding: 15px 0;
+    border-bottom: 1px solid #263249;
+    color: #aab4c8;
+}
+
+@media(max-width:850px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        padding: 15px;
+    }
+
+    .logo {
+        margin-bottom: 15px;
+    }
+
+    .menu {
+        display: flex;
+        overflow-x: auto;
+    }
+
+    .menu button {
+        width: auto;
+        white-space: nowrap;
+    }
+
+    main {
+        margin-left: 0;
+        padding: 18px;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <div class="logo">✦ InstaAI Bot</div>
+
+    <div class="menu">
+        <button class="active" onclick="page('dashboard',this)">Dashboard</button>
+        <button onclick="page('automation',this)">Automações</button>
+        <button onclick="page('analytics',this)">Análises</button>
+        <button onclick="page('ai',this)">Personalidade IA</button>
+        <button onclick="page('settings',this)">Configurações</button>
+    </div>
+</div>
+
+<main>
+
+<header>
+    <div>
+        <h1 id="title">Visão geral</h1>
+        <p style="color:#94a3b8;margin-top:8px">
+            Central de controle do seu Instagram
+        </p>
+    </div>
+
+    <div class="status">● Painel ativo</div>
+</header>
+
+<section id="dashboard" class="page active">
+
+<div class="cards">
+
+    <div class="card">
+        <p>Mensagens respondidas</p>
+        <h2 id="messages">0</h2>
+        <span>Estatísticas demonstrativas</span>
+    </div>
+
+    <div class="card">
+        <p>Comentários respondidos</p>
+        <h2 id="comments">0</h2>
+        <span>Estatísticas demonstrativas</span>
+    </div>
+
+    <div class="card">
+        <p>Seguidores</p>
+        <h2>--</h2>
+        <span>Aguardando API da Meta</span>
+    </div>
+
+    <div class="card">
+        <p>Engajamento</p>
+        <h2>--</h2>
+        <span>Aguardando API da Meta</span>
+    </div>
+
+</div>
+
+<div class="notice">
+⚠️ Este painel é uma interface visual. Os dados ainda não vêm do Instagram e os botões não controlam o bot real até conectarmos um servidor.
+</div>
+
+<div class="layout">
+
+<div class="box">
+    <h2>Controle rápido</h2>
+
+    <div class="switch-row">
+        <div>Respostas no Direct</div>
+        <button class="switch" onclick="toggle(this)"></button>
+    </div>
+
+    <div class="switch-row">
+        <div>Respostas a comentários</div>
+        <button class="switch" onclick="toggle(this)"></button>
+    </div>
+
+    <div class="switch-row">
+        <div>Relatórios diários</div>
+        <button class="switch" onclick="toggle(this)"></button>
+    </div>
+</div>
+
+<div class="box">
+    <h2>Atividade recente</h2>
+
+    <div class="activity">
+        Projeto criado<br>
+        <small>Painel inicial carregado</small>
+    </div>
+
+    <div class="activity">
+        Instagram desconectado<br>
+        <small>API da Meta pendente</small>
+    </div>
+
+    <div class="activity">
+        Inteligência artificial<br>
+        <small>Configuração pendente</small>
+    </div>
+</div>
+
+</div>
+</section>
+
+<section id="automation" class="page">
+<div class="box">
+<h2>Automações</h2>
+<p>Controle os recursos do bot.</p>
+
+<div class="switch-row">
+    Direct automático
+    <button class="switch" onclick="toggle(this)"></button>
+</div>
+
+<div class="switch-row">
+    Comentários automáticos
+    <button class="switch" onclick="toggle(this)"></button>
+</div>
+
+<div class="switch-row">
+    Análise diária
+    <button class="switch" onclick="toggle(this)"></button>
+</div>
+
+</div>
+</section>
+
+<section id="analytics" class="page">
+<div class="box">
+<h2>Análise do Instagram</h2>
+<p>O sistema poderá analisar:</p>
+<p>• Crescimento de seguidores</p>
+<p>• Alcance das publicações</p>
+<p>• Curtidas e comentários</p>
+<p>• Engajamento</p>
+<p>• Conteúdos com melhor desempenho</p>
+<p>• Recomendações para melhorar o perfil</p>
+
+<div class="notice">
+Os dados reais serão disponibilizados após conectar a API oficial da Meta.
+</div>
+</div>
+</section>
+
+<section id="ai" class="page">
+<div class="box">
+<h2>Personalidade da IA</h2>
+
+<label>Nome do bot</label>
+<input id="botname" value="Assistente Instagram">
+
+<label>Estilo de resposta</label>
+<select id="tone">
+<option>Amigável e profissional</option>
+<option>Casual e descontraído</option>
+<option>Formal e objetivo</option>
+</select>
+
+<label>Instruções para a IA</label>
+<textarea id="instructions" rows="6"
+placeholder="Explique como o bot deve conversar, o que pode responder e quando deve chamar um atendente."></textarea>
+
+<button class="btn" onclick="saveAI()">Salvar configurações</button>
+
+<p id="saved" style="margin-top:15px"></p>
+</div>
+</section>
+
+<section id="settings" class="page">
+<div class="box">
+<h2>Configurações</h2>
+
+<label>Nome do Instagram</label>
+<input placeholder="@seu_perfil">
+
+<label>Estado da conexão</label>
+<input value="Aguardando integração com a Meta" disabled>
+
+<p>Tokens e chaves da API devem ser armazenados no servidor, nunca no HTML público.</p>
+
+</div>
+</section>
+
+</main>
+
+<script>
+
+function page(id,button) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+
+    document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
+    button.classList.add("active");
+
+    const titles = {
+        dashboard:"Visão geral",
+        automation:"Automações",
+        analytics:"Análises",
+        ai:"Personalidade da IA",
+        settings:"Configurações"
+    };
+
+    document.getElementById("title").textContent = titles[id];
+}
+
+function toggle(button) {
+    button.classList.toggle("on");
+}
+
+function saveAI() {
+    localStorage.setItem("botname",document.getElementById("botname").value);
+    localStorage.setItem("tone",document.getElementById("tone").value);
+    localStorage.setItem("instructions",document.getElementById("instructions").value);
+
+    document.getElementById("saved").textContent =
+        "Configurações salvas neste navegador!";
+}
+
+window.onload = function() {
+    document.getElementById("botname").value =
+        localStorage.getItem("botname") || "Assistente Instagram";
+
+    document.getElementById("tone").value =
+        localStorage.getItem("tone") || "Amigável e profissional";
+
+    document.getElementById("instructions").value =
+        localStorage.getItem("instructions") || "";
+};
+
+</script>
+
+</body>
+</html>
