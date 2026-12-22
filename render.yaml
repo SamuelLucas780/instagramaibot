@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: instagram-ai-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: VERIFY_TOKEN
+        sync: false
+      - key: INSTAGRAM_ACCESS_TOKEN
+        sync: false
+      - key: INSTAGRAM_USER_ID
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: AUTO_REPLY_DM
+        value: "true"
+      - key: AUTO_REPLY_COMMENTS
+        value: "false"
