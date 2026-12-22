@@ -486,5 +486,81 @@ async function testarBackend() {
 }
 testarBackend();
 </script>
+    <script>
+const API = "https://samuellucas780.pythonanywhere.com";
+
+async function loginBot() {
+    const email = document.getElementById("login-email").value;
+    const password = document.getElementById("login-password").value;
+    const msg = document.getElementById("login-message");
+
+    msg.textContent = "Verificando acesso...";
+
+    try {
+        const r = await fetch(API + "/login", {
+            method: "POST",
+            credentials: "include",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({email, password})
+        });
+
+        const data = await r.json();
+
+        if (data.success && data.two_factor) {
+            document.getElementById("twofa-area").style.display = "block";
+            msg.textContent = "Digite seu código 2FA.";
+        } else {
+            msg.textContent = data.message || "Login inválido.";
+        }
+    } catch (e) {
+        msg.textContent = "Erro de conexão com o servidor.";
+    }
+}
+
+async function verifyBot() {
+    const code = document.getElementById("twofa-code").value;
+    const msg = document.getElementById("login-message");
+
+    try {
+        const r = await fetch(API + "/verify-2fa", {
+            method: "POST",
+            credentials: "include",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code})
+        });
+
+        const data = await r.json();
+
+        if (data.success) {
+            document.getElementById("login-screen").style.display = "none";
+            msg.textContent = "";
+        } else {
+            msg.textContent = data.message || "Código inválido.";
+        }
+    } catch (e) {
+        msg.textContent = "Erro ao verificar código.";
+    }
+}
+</script>
 </body>
+    <div id="login-screen" style="position:fixed;inset:0;background:#10091f;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#211438;padding:30px;border-radius:18px;width:100%;max-width:360px;color:white">
+    <h2 style="text-align:center">Instagram AI Bot</h2>
+    <p style="text-align:center;color:#aaa">Acesso seguro ao painel</p>
+
+    <input id="login-email" type="email" placeholder="E-mail" style="width:100%;padding:12px;margin:8px 0;box-sizing:border-box">
+    <input id="login-password" type="password" placeholder="Senha" style="width:100%;padding:12px;margin:8px 0;box-sizing:border-box">
+
+    <button onclick="loginBot()" style="width:100%;padding:12px;background:#8b5cf6;color:white;border:0;border-radius:8px;margin-top:12px">
+      Entrar
+    </button>
+
+    <div id="twofa-area" style="display:none">
+      <input id="twofa-code" placeholder="Código 2FA" style="width:100%;padding:12px;margin-top:12px;box-sizing:border-box">
+      <button onclick="verifyBot()" style="width:100%;padding:12px;margin-top:8px">Verificar código</button>
+    </div>
+
+    <p id="login-message" style="color:#ff8080"></p>
+  </div>
+</div>
 </html>
