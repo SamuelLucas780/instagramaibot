@@ -472,6 +472,19 @@ window.onload = function() {
 };
 
 </script>
-
+<script>
+async function testarBackend() {
+    try {
+        const resposta = await fetch(
+            "https://samuellucas780.pythonanywhere.com/"
+        );
+        const texto = await resposta.text();
+        console.log("Backend:", texto);
+    } catch (erro) {
+        console.error("Erro ao conectar:", erro);
+    }
+}
+testarBackend();
+</script>
 </body>
 </html>
